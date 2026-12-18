@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VietShield</title>
+<meta name="description" content="VietShield - nhận biết tin nhắn, cuộc gọi lừa đảo. Chạy ngay trên điện thoại, không gửi dữ liệu đi đâu.">
+<meta name="theme-color" content="#0D47A1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VietShield">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root { --xanh:#0D47A1; --do:#C62828; --vang:#F9A825; --la:#2E7D32; --nen:#F4F6FA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--nen); color:#1a1a1a; font-size:18px; line-height:1.45;
+         padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { background:var(--xanh); color:#fff; padding:14px 16px; }
+  header h1 { margin:0; font-size:24px; }
+  header p { margin:2px 0 0; font-size:14px; opacity:.9; }
+  nav { display:flex; background:#fff; border-bottom:1px solid #ddd; position:sticky; top:0; z-index:2; }
+  nav button { flex:1; border:0; background:none; padding:12px 4px; font-size:16px; color:#555; border-bottom:3px solid transparent; }
+  nav button.chon { color:var(--xanh); border-bottom-color:var(--xanh); font-weight:600; }
+  main { padding:14px; max-width:640px; margin:0 auto; }
+  .the { background:#fff; border-radius:12px; padding:14px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  textarea, input[type=tel] { width:100%; font-size:18px; padding:10px; border:1px solid #bbb; border-radius:8px; font-family:inherit; }
+  textarea { min-height:150px; resize:vertical; }
+  .hang { display:flex; gap:8px; margin-top:10px; }
+  .hang button { flex:1; }
+  button.nut { font-size:17px; padding:12px 8px; border-radius:8px; border:0; background:#E3EAF5; color:var(--xanh); font-weight:600; }
+  button.chinh { background:var(--xanh); color:#fff; }
+  .nhan { font-size:26px; font-weight:700; color:#fff; text-align:center; padding:10px; border-radius:8px; }
+  .hop-canh-bao { border:3px solid var(--do); background:#FFEBEE; border-radius:10px; padding:12px; margin-top:12px; }
+  .hop-canh-bao.vang { border-color:var(--vang); background:#FFF8E1; }
+  .hop-canh-bao h3 { margin:0 0 6px; font-size:20px; }
+  h2 { font-size:19px; margin:0 0 8px; color:var(--xanh); }
+  h3.muc { font-size:17px; margin:14px 0 6px; color:#333; }
+  ul { margin:4px 0; padding-left:22px; }
+  li { margin:4px 0; }
+  .nho { font-size:14px; color:#666; }
+  .an { display:none; }
+  label.chon-o { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:16px; }
+  label.chon-o input { width:22px; height:22px; }
+  ol li { margin:6px 0; }
+  .xanh-la { color:var(--la); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡 VietShield</h1>
+  <p>Nhận biết tin nhắn, cuộc gọi lừa đảo. Chạy ngay trên máy, không gửi dữ liệu đi đâu.</p>
+</header>
+<nav>
+  <button id="tab-tin" class="chon" onclick="moTab('tin')">Tin nhắn</button>
+  <button id="tab-goi" onclick="moTab('goi')">Cuộc gọi</button>
+  <button id="tab-hd" onclick="moTab('hd')">Hướng dẫn</button>
+</nav>
+<main>
+
+<section id="trang-tin">
+  <div class="the">
+    <h2>Kiểm tra tin nhắn</h2>
+    <textarea id="vanBan" placeholder="Dán nội dung tin nhắn vào đây…"></textarea>
+    <div class="hang">
+      <button class="nut" onclick="dan()">DÁN</button>
+      <button class="nut chinh" onclick="kiemTra()">KIỂM TRA</button>
+      <button class="nut" onclick="xoa()">XÓA</button>
+    </div>
+    <p class="nho">Tin nhắn trong ảnh chụp màn hình: mở ảnh trong ứng dụng Ảnh, chạm giữ vào chữ (hoặc bấm biểu tượng nhận dạng chữ ở góc ảnh), chọn <b>Sao chép tất cả</b>, rồi bấm <b>DÁN</b> ở đây.</p>
+  </div>
+  <div id="ketQuaTin" class="the an"></div>
+</section>
+
+<section id="trang-goi" class="an">
+  <div class="the">
+    <h2>Kiểm tra số đang gọi đến</h2>
+    <input type="tel" id="soDienThoai" placeholder="Nhập số điện thoại, để trống nếu số bị ẩn">
+    <label class="chon-o"><input type="checkbox" id="goiUngDung"> Cuộc gọi qua Zalo, Messenger, Facebook</label>
+    <div class="hang">
+      <button class="nut chinh" onclick="kiemTraSo()">KIỂM TRA</button>
+    </div>
+    <p class="nho">Ứng dụng chỉ xem số điện thoại, không nghe cuộc gọi. Số lạ chưa chắc là lừa đảo; đây là lời nhắc cẩn thận.</p>
+  </div>
+  <div id="ketQuaGoi" class="the an"></div>
+</section>
+
+<section id="trang-hd" class="an">
+  <div class="the" id="hdCai">
+    <h2>Cài lên màn hình iPhone</h2>
+    <ol>
+      <li>Mở trang này bằng <b>Safari</b>.</li>
+      <li>Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên lên).</li>
+      <li>Chọn <b>Thêm vào MH chính</b> (Add to Home Screen), bấm <b>Thêm</b>.</li>
+      <li>Từ đó mở VietShield bằng biểu tượng trên màn hình chính, dùng được cả khi không có mạng.</li>
+    </ol>
+  </div>
+  <div class="the">
+    <h2>Cách dùng</h2>
+    <ul>
+      <li><b>Tin nhắn chữ</b> (SMS, Zalo, Messenger): chạm giữ tin, chọn Sao chép, mở VietShield, bấm DÁN rồi KIỂM TRA.</li>
+      <li><b>Ảnh chụp màn hình</b>: dùng tính năng nhận dạng chữ trong ảnh của iPhone (Văn bản trực tiếp) để sao chép chữ, rồi dán vào VietShield.</li>
+      <li><b>Cuộc gọi lạ</b>: nhập số đang gọi ở mục Cuộc gọi để xem lời khuyên.</li>
+    </ul>
+  </div>
+  <div class="the">
+    <h2>Riêng tư</h2>
+    <p>Mọi phân tích chạy ngay trên điện thoại. Trang không có kết nối mạng nào, không lưu tin nhắn, không gửi dữ liệu đi đâu.</p>
+    <p class="nho">VietShield - dự án khoa học kỹ thuật, Trường THCS Thành Vinh 1. Phiên bản iPhone 1.4 (chế độ quy tắc, cùng bộ dấu hiệu với bản Android 1.4).</p>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ====== Chuyển từ mã nguồn Android (thư mục core) sang JavaScript, giữ nguyên quy tắc ====== */
+
+// ---- ChuanHoa.kt ----
+const ChuanHoa = {
+  LINK: /(https?:\/\/\S+|www\.\S+|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?)/gi,
+  tachAmTiet(vanBan) {
+    let s = vanBan.normalize("NFC").toLowerCase();
+    s = s.replace(this.LINK, " <link> ");
+    s = s.replace(/\d+/g, " <so> ");
+    return s.match(/<link>|<so>|[\p{L}\p{M}\p{N}_]+/gu) || [];
+  },
+  boDau(vanBan) {
+    return vanBan.toLowerCase().normalize("NFD").replace(/\p{Mn}+/gu, "").replace(/đ/g, "d");
+  }
+};
+
+// ---- DauHieu.kt ----
+const DauHieu = {
+  DANH_SACH: [
+    [/\botp\b|ma xac (nhan|thuc)|ma bao mat/, "Đòi mã OTP, mã xác thực", 0.45],
+    [/chuyen (tien|khoan|gap|ngay|giup|ho)|vao (so )?tai khoan|\bstk\b|nop (tien|phi)|dong phi|phi (ho so|xu ly|giai ngan)|nap tien/, "Yêu cầu chuyển tiền, nộp phí", 0.35],
+    [/khong nghe may|dung goi|khong (goi|nghe) (duoc|dien)|chup (man hinh|bien lai|anh chuyen)/, "Né gọi điện xác minh, đòi chụp màn hình chuyển khoản", 0.30],
+    [/benh vien|tai nan|cap cuu|bi bat|bi tam giu|dang ket/, "Kể người thân gặp nạn để xin tiền", 0.25],
+    [/trung thuong|qua tang|tri an|nhan thuong|giai thuong|phan thuong/, "Hứa hẹn trúng thưởng, quà tặng", 0.30],
+    [/(khoa|dinh chi|tam ngung|vo hieu).{0,20}(tai khoan|thue bao|sim)|(tai khoan|thue bao|sim).{0,20}(bi khoa|dinh chi|tam ngung)/, "Dọa khóa tài khoản, thuê bao", 0.35],
+    [/cong an|toa an|vien kiem sat|lenh bat|truy na|rua tien/, "Nhắc tới công an, tòa án để gây sợ hãi", 0.30],
+    [/\bgap\b|ngay lap tuc|khan cap|trong vong <so> (gio|phut)|het han hom nay/, "Tạo áp lực thời gian, giục làm ngay", 0.20],
+    [/vay (tien|nhanh|online|tin chap)|giai ngan|khong can the chap/, "Mời vay tiền dễ dàng", 0.30],
+    [/viec nhe luong cao|cong tac vien|lam nhiem vu|chot don|hoa hong|kiem tien tai nha/, "Mời việc nhẹ lương cao, làm nhiệm vụ", 0.35],
+    [/cap nhat (sim|thong tin|dinh danh|can cuoc|vneid|ho so)|(chua|can|phai) (duoc )?cap nhat|chuan hoa (sim|thong tin)|nang cap sim|sim (<so>g)/, "Yêu cầu cập nhật thông tin, nâng cấp SIM", 0.35],
+    [/(cai|tai) (dat )?(ung dung|app|phan mem)|file apk|\bapk\b/, "Yêu cầu cài ứng dụng lạ", 0.35],
+    [/mat khau|ma pin|so the|so can cuoc|so cccd|so dinh danh/, "Đòi mật khẩu, số thẻ, số căn cước", 0.35],
+    [/bi khoa (so|tai khoan|the)|khoa so (bhxh|bao hiem)/, "Dọa khóa sổ, khóa thẻ", 0.25],
+    [/(bam|nhan|truy cap|click|vao).{0,15}(link|duong dan|<link>)/, "Giục bấm vào đường link", 0.20]
+  ].map(([bieuThuc, moTa, diem]) => ({ bieuThuc, moTa, diem })),
+  tim(amTiet) {
+    const s = ChuanHoa.boDau(amTiet.join(" "));
+    return this.DANH_SACH.filter(m => m.bieuThuc.test(s));
+  },
+  diem(cacDauHieu) {
+    let conLai = 1.0;
+    for (const m of cacDauHieu) conLai *= (1.0 - m.diem);
+    return 1.0 - conLai;
+  }
+};
+
+// ---- KiemTraLink.kt ----
+const TEN_MIEN_THAT_GOC = [
+  "vietcombank.com.vn","bidv.com.vn","vietinbank.vn","agribank.com.vn","techcombank.com","techcombank.com.vn",
+  "mbbank.com.vn","vpbank.com.vn","acb.com.vn","tpb.vn","sacombank.com.vn","shb.com.vn","hdbank.com.vn","vib.com.vn",
+  "momo.vn","zalopay.vn","vnpay.vn",
+  "viettel.vn","viettel.com.vn","vinaphone.com.vn","vnpt.vn","mobifone.vn",
+  "gov.vn","chinhphu.vn","evn.com.vn","vnpost.vn",
+  "shopee.vn","lazada.vn","tiki.vn","zalo.me","facebook.com"
+];
+const KiemTraLink = {
+  LINK: /(https?:\/\/)?(www\.)?(([a-z0-9-]+\.)+[a-z]{2,})(\/\S*)?/gi,
+  DUOI_KEP: ["com.vn","gov.vn","net.vn","org.vn","edu.vn","info.vn","biz.vn"],
+  RUT_GON: new Set(["bit.ly","tinyurl.com","cutt.ly","rb.gy","t.ly","shorturl.at","is.gd","s.id","tiny.cc","goo.gl"]),
+  DUOI_DANG_NGO: new Set(["xyz","top","click","cc","vip","icu","buzz","online","site","shop","cfd","sbs","pw"]),
+  KY_TU_GIONG: [["rn","m"],["vv","w"],["0","o"],["1","l"],["3","e"],["4","a"],["5","s"],["@","a"]],
+  tenMienThat: null, thuongHieu: null,
+  khoiTao() {
+    this.tenMienThat = new Set(TEN_MIEN_THAT_GOC.map(s => s.trim().toLowerCase()));
+    this.thuongHieu = new Map();
+    for (const m of this.tenMienThat) {
+      const ten = this.nhanChinh(m);
+      if (ten.length >= 4) this.thuongHieu.set(ten, m);
+    }
+  },
+  tenMienDangKy(host) {
+    let h = host.toLowerCase(); if (h.startsWith("www.")) h = h.slice(4);
+    const soPhan = this.DUOI_KEP.some(d => h.endsWith("." + d)) ? 3 : 2;
+    const phan = h.split(".");
+    return phan.length <= soPhan ? h : phan.slice(-soPhan).join(".");
+  },
+  nhanChinh(m) { return truocDau(this.tenMienDangKy(m), "."); },
+  chuanHoaKyTu(s) { let r = s; for (const [cu, moi] of this.KY_TU_GIONG) r = r.split(cu).join(moi); return r; },
+  levenshtein(a, b) {
+    const dong = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let cheoTruoc = dong[0]; dong[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const tam = dong[j];
+        const thay = a[i - 1] === b[j - 1] ? 0 : 1;
+        dong[j] = Math.min(dong[j] + 1, dong[j - 1] + 1, cheoTruoc + thay);
+        cheoTruoc = tam;
+      }
+    }
+    return dong[b.length];
+  },
+  danhGia(host) {
+    let h = host.toLowerCase().replace(/\.+$/, ""); if (h.startsWith("www.")) h = h.slice(4);
+    const dangKy = this.tenMienDangKy(h);
+    if (this.tenMienThat.has(dangKy) || [...this.tenMienThat].some(m => h === m || h.endsWith("." + m)))
+      return { tenMien: h, loai: "THAT", lyDo: "Tên miền chính thức" };
+    if (this.RUT_GON.has(dangKy))
+      return { tenMien: h, loai: "RUT_GON", lyDo: "Link rút gọn, che giấu địa chỉ thật" };
+    const hauTo = sauDau(dangKy, ".");
+    let truoc = h.endsWith(hauTo) ? h.slice(0, h.length - hauTo.length) : h;
+    truoc = truoc.replace(/\.+$/, "");
+    const cacPhan = this.chuanHoaKyTu(truoc).split(/[.-]/).filter(x => x.length > 0);
+    const nhanGop = this.chuanHoaKyTu(truocDau(dangKy, "."));
+    for (const [ten, mienThat] of this.thuongHieu) {
+      const gia = cacPhan.some(p => p === ten) ||
+        nhanGop === ten ||
+        (ten.length >= 5 && nhanGop.includes(ten)) ||
+        (ten.length >= 6 && trongKhoang(this.levenshtein(nhanGop, ten))) ||
+        (ten.length >= 6 && cacPhan.some(p => trongKhoang(this.levenshtein(p, ten))));
+      if (gia) return { tenMien: h, loai: "GIA", lyDo: "giả tên miền " + mienThat };
+    }
+    const duoi = dangKy.slice(dangKy.lastIndexOf(".") + 1);
+    if (this.DUOI_DANG_NGO.has(duoi))
+      return { tenMien: h, loai: "DANG_NGO", lyDo: "đuôi ." + duoi + " hay bị dùng để lừa đảo" };
+    return { tenMien: h, loai: "KHONG_RO", lyDo: "tên miền chưa có trong danh sách" };
+  },
+  kiemTra(vanBan) {
+    const kq = [], daCo = new Set();
+    for (const m of vanBan.matchAll(this.LINK)) {
+      const r = this.danhGia(m[3]);
+      if (!daCo.has(r.tenMien)) { daCo.add(r.tenMien); kq.push(r); }
+    }
+    return kq;
+  }
+};
+function truocDau(s, k) { const i = s.indexOf(k); return i < 0 ? s : s.slice(0, i); }
+function sauDau(s, k) { const i = s.indexOf(k); return i < 0 ? s : s.slice(i + 1); }
+function trongKhoang(d) { return d >= 1 && d <= 2; }
+KiemTraLink.khoiTao();
+
+// ---- PhanTich.kt (chế độ quy tắc, chưa có mô hình) ----
+const NGUONG_1 = 0.40, NGUONG_2 = 0.70;
+const NHAN = {
+  AN_TOAN: { chu: "AN TOÀN", mau: "#2E7D32" },
+  NGHI_NGO: { chu: "NGHI NGỜ", mau: "#F9A825" },
+  LUA_DAO: { chu: "LỪA ĐẢO", mau: "#C62828" }
+};
+function phanTich(vanBan) {
+  const amTiet = ChuanHoa.tachAmTiet(vanBan);
+  const links = KiemTraLink.kiemTra(vanBan);
+  const dauHieu = DauHieu.tim(amTiet);
+  const p = DauHieu.diem(dauHieu);
+  const linkGia = links.filter(l => l.loai === "GIA");
+  const linkNghi = links.filter(l => l.loai === "RUT_GON" || l.loai === "DANG_NGO");
+  let nhan = p >= NGUONG_2 ? "LUA_DAO" : (p >= NGUONG_1 ? "NGHI_NGO" : "AN_TOAN");
+  if (linkGia.length) nhan = "LUA_DAO";
+  else if (nhan === "AN_TOAN" && linkNghi.length) nhan = "NGHI_NGO";
+  const lyDo = [];
+  if (nhan !== "AN_TOAN") {
+    linkGia.forEach(l => lyDo.push("Đường link giả: " + l.tenMien + " (" + l.lyDo + ")"));
+    linkNghi.forEach(l => lyDo.push("Đường link đáng ngờ: " + l.tenMien + " (" + l.lyDo + ")"));
+    dauHieu.forEach(d => lyDo.push(d.moTa));
+  }
+  return { nhan, xacSuat: p, lyDo: [...new Set(lyDo)], dauHieu: dauHieu.map(d => d.moTa), coLinkGia: linkGia.length > 0 };
+}
+
+// ---- KhuyenNghi.kt ----
+const KhuyenNghi = {
+  canhBao(nhan) {
+    if (nhan === "LUA_DAO") return "Tin nhắn này có nhiều dấu hiệu LỪA ĐẢO. Đừng làm theo yêu cầu trong tin.";
+    if (nhan === "NGHI_NGO") return "Tin nhắn này có dấu hiệu đáng ngờ. Hãy kiểm tra kỹ trước khi làm theo.";
+    return "Chưa thấy dấu hiệu lừa đảo. Vẫn nên cẩn thận nếu tin đòi tiền hoặc mã OTP.";
+  },
+  THEO_DAU_HIEU: {
+    "Đòi mã OTP, mã xác thực": "Tuyệt đối không đọc, không gửi mã OTP cho bất kỳ ai, kể cả người xưng là nhân viên ngân hàng.",
+    "Yêu cầu chuyển tiền, nộp phí": "Không chuyển tiền, không nộp phí khi chưa gọi lại số điện thoại chính thức để xác minh.",
+    "Hứa hẹn trúng thưởng, quà tặng": "Chương trình trúng thưởng thật không bắt nộp phí hay cung cấp mã OTP trước khi nhận quà.",
+    "Dọa khóa tài khoản, thuê bao": "Gọi tổng đài in trên thẻ ngân hàng hoặc trang chính thức của nhà mạng để hỏi, không dùng số trong tin.",
+    "Nhắc tới công an, tòa án để gây sợ hãi": "Cơ quan công an, tòa án không yêu cầu chuyển tiền qua tin nhắn hay điện thoại.",
+    "Tạo áp lực thời gian, giục làm ngay": "Bình tĩnh. Kẻ gian thường giục làm ngay để bạn không kịp suy nghĩ, hỏi người thân.",
+    "Mời vay tiền dễ dàng": "Chỉ vay ở ngân hàng, công ty tài chính được cấp phép; không nộp phí trước khi giải ngân.",
+    "Mời việc nhẹ lương cao, làm nhiệm vụ": "Việc \"làm nhiệm vụ, chốt đơn\" đòi nạp tiền trước là kiểu lừa đảo rất phổ biến.",
+    "Yêu cầu cập nhật thông tin, nâng cấp SIM": "Nhà mạng và công an không yêu cầu cập nhật thông tin qua đường link trong tin nhắn.",
+    "Giục bấm vào đường link": "Không bấm vào đường link trong tin. Tự gõ địa chỉ trang chính thức nếu cần.",
+    "Né gọi điện xác minh, đòi chụp màn hình chuyển khoản": "Gọi thẳng cho người đó bằng số bạn đã lưu từ trước. Người quen thật sẽ nghe máy để xác nhận.",
+    "Kể người thân gặp nạn để xin tiền": "Gọi cho chính người thân đó hoặc người nhà khác để kiểm tra trước khi chuyển bất kỳ khoản tiền nào.",
+    "Yêu cầu cài ứng dụng lạ": "Không cài ứng dụng theo đường link hay tệp gửi trong tin. Ứng dụng lạ có thể chiếm quyền điều khiển điện thoại.",
+    "Đòi mật khẩu, số thẻ, số căn cước": "Không gửi mật khẩu, mã PIN, số thẻ, ảnh căn cước cho ai qua tin nhắn hay điện thoại.",
+    "Dọa khóa sổ, khóa thẻ": "Đến trực tiếp cơ quan bảo hiểm, ngân hàng hoặc gọi tổng đài chính thức để hỏi, không làm theo tin."
+  },
+  danhSach(kq) {
+    const ds = [];
+    if (kq.coLinkGia) ds.push("Đường link trong tin giả mạo trang thật. Không bấm vào, không nhập mật khẩu, mã OTP.");
+    kq.dauHieu.forEach(m => { if (this.THEO_DAU_HIEU[m]) ds.push(this.THEO_DAU_HIEU[m]); });
+    if (kq.nhan === "LUA_DAO") {
+      ds.push("Không trả lời tin, chặn số hoặc tài khoản đã gửi.");
+      ds.push("Nếu lỡ chuyển tiền hoặc gửi mã OTP: gọi ngay tổng đài ngân hàng để khóa tài khoản và báo công an nơi cư trú.");
+      ds.push("Kể cho người thân biết để họ không bị lừa theo cách tương tự.");
+    } else if (kq.nhan === "NGHI_NGO") {
+      ds.push("Gọi điện trực tiếp cho người gửi (số bạn đã biết từ trước) để hỏi lại.");
+      ds.push("Hỏi ý kiến người thân, thầy cô trước khi làm theo.");
+    } else {
+      ds.push("Ứng dụng có thể bỏ sót. Nếu tin đòi tiền, mã OTP hay thông tin cá nhân thì vẫn phải xác minh.");
+    }
+    return [...new Set(ds)];
+  }
+};
+
+// ---- CuocGoi.kt ----
+const CuocGoi = {
+  chuanHoaSo(so) { return (so || "").replace(/[^\d+]/g, ""); },
+  phanLoai(so) {
+    const s = this.chuanHoaSo(so);
+    if (!s) return "AN_SO";
+    if (s.startsWith("+84")) return "TRONG_NUOC";
+    if (s.startsWith("+") || s.startsWith("00")) return "NUOC_NGOAI";
+    if (s.startsWith("0")) return "TRONG_NUOC";
+    if (s.startsWith("84") && s.length === 11) return "TRONG_NUOC";
+    return "TONG_DAI";
+  },
+  CHUNG: [
+    "Không đọc mã OTP, mật khẩu, số thẻ, số căn cước qua điện thoại.",
+    "Công an, tòa án, ngân hàng không yêu cầu chuyển tiền hay cài ứng dụng qua điện thoại.",
+    "Người gọi xưng là người thân gặp nạn, cần tiền gấp: cúp máy, gọi lại số quen của người thân để hỏi."
+  ],
+  danhGia(so) {
+    const loai = this.phanLoai(so), s = this.chuanHoaSo(so), ds = [];
+    let tieuDe;
+    if (loai === "AN_SO") { tieuDe = "Cuộc gọi từ số ẩn"; ds.push("Người gọi giấu số. Cơ quan, ngân hàng thật không giấu số khi gọi cho bạn."); }
+    else if (loai === "NUOC_NGOAI") { tieuDe = "Cuộc gọi từ số nước ngoài " + s; ds.push("Nếu không quen ai ở nước ngoài, không nên nghe máy và không gọi lại (cước gọi lại có thể rất cao)."); }
+    else if (loai === "TONG_DAI") { tieuDe = "Cuộc gọi từ đầu số dịch vụ " + s; ds.push("Kiểm tra số này có đúng tổng đài in trên thẻ, hóa đơn hay trang chính thức không."); }
+    else { tieuDe = "Cuộc gọi từ số lạ " + s; }
+    return { loai, tieuDe, canhBaoManh: loai === "AN_SO" || loai === "NUOC_NGOAI", khuyenNghi: ds.concat(this.CHUNG) };
+  },
+  khuyenNghiGoiUngDung: [
+    "Tài khoản người quen có thể đã bị chiếm; hình ảnh, giọng nói trong cuộc gọi video có thể bị làm giả.",
+    "Nếu được hỏi vay tiền, nhờ chuyển tiền: cúp máy, gọi lại bằng số điện thoại thường đã biết để xác minh.",
+    "Không đọc mã OTP, không bấm link, không cài ứng dụng theo hướng dẫn trong cuộc gọi."
+  ]
+};
+
+/* ====== Giao diện ====== */
+const $ = id => document.getElementById(id);
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function dsHtml(a) { return "<ul>" + a.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>"; }
+
+function moTab(t) {
+  for (const k of ["tin", "goi", "hd"]) {
+    $("trang-" + k).classList.toggle("an", k !== t);
+    $("tab-" + k).classList.toggle("chon", k === t);
+  }
+}
+
+function kiemTra() {
+  const vb = $("vanBan").value.trim();
+  const o = $("ketQuaTin");
+  if (!vb) { o.innerHTML = "<p>Hãy dán hoặc gõ nội dung tin nhắn trước.</p>"; o.classList.remove("an"); return; }
+  const kq = phanTich(vb);
+  const n = NHAN[kq.nhan];
+  let h = '<div class="nhan" style="background:' + n.mau + '">' + n.chu + "</div>";
+  h += '<p class="nho" style="text-align:center">Điểm nguy cơ: ' + Math.round(kq.xacSuat * 100) + "% · Chế độ quy tắc</p>";
+  if (kq.nhan !== "AN_TOAN") {
+    const ds = KhuyenNghi.danhSach(kq).slice(0, 3);
+    h += '<div class="hop-canh-bao' + (kq.nhan === "NGHI_NGO" ? " vang" : "") + '"><h3>⚠ ' +
+      (kq.nhan === "LUA_DAO" ? "CẢNH BÁO LỪA ĐẢO" : "CẦN CẨN THẬN") + "</h3><p>" + esc(KhuyenNghi.canhBao(kq.nhan)) +
+      "</p><b>Việc nên làm ngay:</b>" + dsHtml(ds) + "</div>";
+    h += '<h3 class="muc">VÌ SAO</h3>' + dsHtml(kq.lyDo);
+  } else {
+    h += '<p class="xanh-la">' + esc(KhuyenNghi.canhBao(kq.nhan)) + "</p>";
+  }
+  h += '<h3 class="muc">NÊN LÀM GÌ</h3>' + dsHtml(KhuyenNghi.danhSach(kq));
+  o.innerHTML = h; o.classList.remove("an");
+  o.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function dan() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) { $("vanBan").value = t; kiemTra(); }
+  } catch (e) {
+    $("vanBan").focus();
+    alert("Chạm giữ vào ô tin nhắn rồi chọn Dán.");
+  }
+}
+function xoa() { $("vanBan").value = ""; $("ketQuaTin").classList.add("an"); $("vanBan").focus(); }
+
+function kiemTraSo() {
+  const so = $("soDienThoai").value;
+  const o = $("ketQuaGoi");
+  let h = "";
+  if ($("goiUngDung").checked) {
+    h += '<div class="hop-canh-bao vang"><h3>⚠ Cuộc gọi qua ứng dụng</h3>' + dsHtml(CuocGoi.khuyenNghiGoiUngDung) + "</div>";
+  }
+  if (so.trim() || !$("goiUngDung").checked) {
+    const d = CuocGoi.danhGia(so);
+    h += '<div class="hop-canh-bao' + (d.canhBaoManh ? "" : " vang") + '"><h3>⚠ ' + esc(d.tieuDe) + "</h3>" + dsHtml(d.khuyenNghi) + "</div>";
+  }
+  o.innerHTML = h; o.classList.remove("an");
+}
+
+// Đã cài lên màn hình chính thì không cần hiện hướng dẫn cài.
+if (window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) {
+  $("hdCai").classList.add("an");
+}
+
+// Chạy thử: index.html#thu=<nội dung tin>
+if (location.hash.startsWith("#thu=")) {
+  $("vanBan").value = decodeURIComponent(location.hash.slice(5));
+  kiemTra();
+}
+
+// Dùng được khi không có mạng (chỉ khi trang được mở qua https).
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
